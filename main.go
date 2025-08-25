@@ -1,4 +1,5 @@
 // lockstep prototype entry point (the task CLI).
+// prototype entry point for lockstep
 package main
 
 import (

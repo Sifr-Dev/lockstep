@@ -14,135 +14,145 @@
 
 <div dir="rtl" align="right">
 
-> يحفظ `lockstep` المهام في مدير واحد محميّ بـ `RWMutex`،
-> ويكشف المدير نفسه عبر طرفية تفاعلية وعقد HTTP واحد.
+قائمة مهام صغيرة تستخدمها من الطرفية أو عبر HTTP. كلاهما يستخدم القائمة نفسها في
+الذاكرة، فما تضيفه في أحدهما يظهر في الآخر إذا عملا في العملية نفسها. ولا يُحفظ
+شيء، فتضيع كل المهام عند إعادة التشغيل.
 
-## نظرة عامة
+الاسم يوحي بالتنسيق بين عمليات مختلفة، لكن الشيفرة لا تفعل ذلك: نسخة مدير واحدة
+داخل عملية واحدة هي كل القصة.
 
-خدمة مهام صغيرة عن قصد: لكل مهمة معرّف عدد صحيح موجب، وعنوان محدود الطول،
-وحالة `pending` أو `done`. تعمل الواجهة الطرفية وواجهة HTTP على الكائن نفسه
-`internal/task.Manager`؛ إذا عملتا في عملية واحدة اشتركتا الحالة، وإلا فلا.
-لا شيء يُحفظ على القرص.
-
-اسم الوحدة والملف التنفيذي كلاهما `lockstep`.
-
-## المتطلبات
-
-- Go 1.26.3 (نسخة `go.mod` وCI). تم التحقق محليًا على `go1.27.4`.
-
-## البناء والتشغيل
+## التثبيت
 
 ```sh
 git clone https://github.com/Sifr-Dev/lockstep.git
 cd lockstep
-go build -o lockstep .
+go build ./...
+go run .
 ```
 
-ثم:
-
-```sh
-./lockstep                                  # CLI only
-./lockstep --http --addr 127.0.0.1:8080     # CLI + HTTP, shared manager
-./lockstep serve --addr 127.0.0.1:8080      # HTTP only
-```
-
-ويمكن تشغيلها مباشرة عبر `go run .` بنفس الوسائط.
+اسم الوحدة والملف التنفيذي `lockstep`.
 
 ## البدء السريع
 
+```sh
+go run .                                   # الطرفية فقط
+go run . --http --addr 127.0.0.1:8080      # الطرفية وHTTP على القائمة نفسها
+go run . serve --addr 127.0.0.1:8080       # HTTP فقط
+```
+
 ```console
 $ printf 'add Write the test\nlist\ndone 1\nlist\nquit\n' | go run .
+SIFR task manager // in-memory session
+Commands:
+  add <title>  create a pending task
+  list          list tasks and status
+  done <id>     mark a task as done
+  delete <id>   remove a task
+  help          show this help
+  quit          leave the CLI
 added task 1
 1	pending	Write the test
 task 1 marked done
 1	done	Write the test
 ```
 
-```sh
-curl -i http://127.0.0.1:8080/api/tasks \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"Write the integration test"}'
+الأمر الخاطئ يطبع خطأً وتستمر الجلسة:
+
+```console
+$ printf 'add\nbogus\nquit\n' | go run .
+error: title must contain between 1 and 200 printable characters
+error: unknown command "bogus"
 ```
 
-## الاستخدام
+## أوامر الطرفية
 
-### أوامر الطرفية
+`add <العنوان>` و`list` و`done <id>` و`delete <id>` و`help` و`quit`.
 
-| الأمر | المعنى |
-|---|---|
-| `add <title>` | إنشاء مهمة بحالة `pending` |
-| `list` | عرض المهام وحالاتها |
-| `done <id>` | تعليم مهمة كمنجزة (متكرّر بلا أثر إضافي) |
-| `delete <id>` | حذف مهمة |
-| `help` | عرض المساعدة |
-| `quit` | الخروج |
+## واجهة HTTP
 
-الإدخال غير الصالح يُبلَّغ كخطأ دون إنهاء الجلسة، و`Ctrl-D` أو `quit` ينهيانها.
-
-### واجهة HTTP
+المسار القياسي للعنصر هو `/api/tasks/{id}`:
 
 | الطريقة | المسار | النجاح |
 |---|---|---|
-| `GET` | `/api/tasks` | `200` مع `{"tasks":[...]}` |
-| `POST` | `/api/tasks` | `201` مع ترويسة `Location` |
-| `GET` | `/api/tasks/{id}` | `200` مع `{"task":{...}}` |
-| `PATCH` | `/api/tasks/{id}` | `200`، يقلب الحالة بين `pending` و`done` |
-| `DELETE` | `/api/tasks/{id}` | `204` |
+| GET | `/api/tasks` | 200 |
+| POST | `/api/tasks` | 201 مع `Location` |
+| GET | `/api/tasks/{id}` | 200 |
+| PATCH | `/api/tasks/{id}` | 200، يبدّل بين pending وdone |
+| DELETE | `/api/tasks/{id}` | 204 |
 
-شكل المهمة:
+الصيغة القديمة `PATCH /api/tasks?id=N` ليست جزءًا من هذا العقد.
 
-```json
-{"id":1,"title":"Write the integration test","status":"pending"}
-```
+```console
+$ curl -si http://127.0.0.1:8080/api/tasks -H 'Content-Type: application/json' -d '{"title":"Write the integration test"}'
+HTTP/1.1 201 Created
+Cache-Control: no-store
+Content-Type: application/json; charset=utf-8
+Location: /api/tasks/1
+Content-Length: 73
 
-شكل الخطأ ثابت دائمًا:
+{"task":{"id":1,"title":"Write the integration test","status":"pending"}}
 
-```json
+$ curl -s http://127.0.0.1:8080/api/tasks
+{"tasks":[{"id":1,"title":"Write the integration test","status":"pending"}]}
+
+$ curl -si -X PATCH http://127.0.0.1:8080/api/tasks/1 | head -1
+HTTP/1.1 200 OK
+$ curl -s http://127.0.0.1:8080/api/tasks/1
+{"task":{"id":1,"title":"Write the integration test","status":"done"}}
+
+$ curl -si -X DELETE http://127.0.0.1:8080/api/tasks/1 | head -1
+HTTP/1.1 204 No Content
+$ curl -s http://127.0.0.1:8080/api/tasks/1
 {"error":{"code":"task_not_found","message":"task not found"}}
 ```
 
-| الرمز | الحالة |
-|---|---|
-| `invalid_json` | جسم ليس كائن JSON صالحًا أو فيه حقول غير معروفة |
-| `invalid_title` | عنوان فارغ أو أطول من `200` محرف |
-| `invalid_id` | معرّف غير عدد صحيح موجب |
-| `task_not_found` | لا مهمة بهذا المعرّف |
-| `route_not_found` | مسار غير معروف |
-| `method_not_allowed` | طريقة غير مدعومة للمسار |
-| `request_too_large` | جسم أكبر من `64 KiB` |
-| `unsupported_media_type` | `Content-Type` ليس `application/json` |
-| `internal_error` | خطأ داخلي غير متوقّع أثناء الإنشاء |
+تعود الأخطاء بصيغة JSON برمز من هذه: `invalid_json` و`invalid_title` و`invalid_id`
+و`task_not_found` و`route_not_found` و`method_not_allowed` و`request_too_large`
+و`unsupported_media_type`.
 
-ملاحظة: صيغة الاستعلام القديمة `PATCH /api/tasks?id=N` ليست جزءًا من هذا
-العقد؛ المسار المعتمد هو `/api/tasks/{id}`.
-
-## البنية
-
-```text
-main.go                    واجهة الطرفية وتشغيل HTTP الاختياري
-internal/cli/              تحليل الأوامر وإخراج الطرفية
-internal/task/             المدير المحمي بـ RWMutex ونموذج المجال
-api/tasks/index.go         معالج HTTP القابل للحقن وعقد JSON
-.github/scripts/           فحص فرع تشغيل CI
-documentation_test.go      تأكيدات تطابق README مع العقد
+```console
+$ curl -si http://127.0.0.1:8080/api/tasks -d '{"title":"x"}' | head -1
+HTTP/1.1 415 Unsupported Media Type
+$ curl -si -X PUT http://127.0.0.1:8080/api/tasks | head -1
+HTTP/1.1 405 Method Not Allowed
+$ curl -s http://127.0.0.1:8080/nope
+{"error":{"code":"route_not_found","message":"route not found"}}
 ```
 
-اختبار `documentation_test.go` يفشل إذا توقّف README عن ذكر عناصر العقد
-الأساسية، فلا تنحرف الوثائق عن الواجهة بصمت.
+القواعد: يُقصّ العنوان من الفراغات ولا يزيد عن 200 حرف قابل للطباعة. وحجم الجسم
+64 كيبيبايت كحد أقصى. ويجب أن يكون طلب الإنشاء بصيغة `application/json`.
 
-## الإعدادات والحدود
+## الحالة وحدود الأمان
 
-| العَلَم أو الحد | القيمة | المعنى |
-|---|---|---|
-| `--addr` | `127.0.0.1:8080` | عنوان استماع HTTP |
-| `--http` | معطّل | تشغيل HTTP بجانب الطرفية بحالة مشتركة |
-| العنوان | `200` محرف Unicode مطبوع | بعد التشذيب |
-| جسم الطلب | `64 KiB` | للطلبات المنشئة |
-| `Content-Type` | `application/json` | إلزامي للإنشاء |
+- **في الذاكرة فقط.** الحالة خاصة بالعملية وتُصفَّر عند إعادة تشغيلها.
+- **المشاركة داخل العملية.** تتشارك الطرفية وHTTP الحالة فقط إن استخدمتا نسخة
+  المدير نفسها، وهو ما يوفره `--http`. والعمليات المنفصلة لا تتشارك الذاكرة.
+- **لا مصادقة ولا تخويل.** استخدمه على جهاز محلي أو موثوق لعامل واحد، لا كخدمة
+  عامة.
+- **من الأصل نفسه افتراضيًا.** لا تُرسَل ترويسات CORS واسعة، وطلبات preflight لا
+  تُمنح.
+- **لا سجل دائم.** لا قاعدة بيانات ولا ملف ولا سجل إلحاقي ولا مسار استعادة.
 
-لا متغيرات بيئة ولا ملف إعدادات.
+## الحدود
 
-## التحقق
+- لا حفظ ولا تصدير.
+- لا مستخدمون ولا صلاحيات ولا سجل.
+- `PATCH` يبدّل الحالة ولا يضبطها. أمر `done` في الطرفية آمن للتكرار أما تبديل
+  الواجهة فلا.
+- تبدأ المعرّفات من 1 عند كل تشغيل.
+- لا ترقيم صفحات ولا تصفية للقائمة.
+- لا TLS. يستمع على loopback افتراضيًا، فضع وكيلًا عكسيًا أمامه قبل إتاحته.
+
+## ما لا يفعله
+
+- لا مخزن دائم ولا مسار ترحيل.
+- لا تسجيل دخول ولا قوائم لكل مستخدم.
+- لا `PUT` لضبط الحالة ولا تصفية ولا ترقيم على مسار القائمة.
+- لا إخراج `--json` في الطرفية.
+- لا صورة حاوية ولا ملف systemd.
+- لا تنسيق بين العمليات، رغم الاسم.
+
+## الاختبار
 
 ```sh
 gofmt -l .
@@ -153,53 +163,28 @@ go build ./...
 python3 .github/scripts/check-push-branches.py origin
 ```
 
-نتيجة التشغيل على هذا الجهاز (2025-07-04، Go 1.27.4):
-
-```text
-ok  github.com/Sifr-Dev/lockstep                1.037s
-ok  github.com/Sifr-Dev/lockstep/api/tasks      1.021s
-ok  github.com/Sifr-Dev/lockstep/internal/cli   1.014s
-ok  github.com/Sifr-Dev/lockstep/internal/task  1.013s
+```console
+$ go test -shuffle=on -count=1 ./...
+ok  	github.com/Sifr-Dev/lockstep	0.025s
+ok  	github.com/Sifr-Dev/lockstep/api/tasks	0.005s
+ok  	github.com/Sifr-Dev/lockstep/internal/cli	0.004s
+ok  	github.com/Sifr-Dev/lockstep/internal/task	0.002s
 ```
 
-فحص HTTP حي: `POST` أعاد `201` مع `Location: /api/tasks/1`، و`PATCH` أعاد
-`200`، و`DELETE` أعاد `204`، ثم `GET` للمعرّف المحذوف أعاد `404`.
-
-## استكشاف الأخطاء وإصلاحها
-
-| العَرَض | السبب | المعالجة |
-|---|---|---|
-| `415` مع `unsupported_media_type` | لا ترويسة `Content-Type: application/json` | أضف الترويسة صراحةً |
-| `400` مع `invalid_json` | جسم غير صالح أو حقل زائد | أرسل `{"title":"..."}` فقط |
-| `400` مع `invalid_title` | عنوان فارغ أو أكبر من `200` محرف | اختصر العنوان |
-| الحالة تختفي بعد إعادة التشغيل | لا استمرارية | استخدم عملية واحدة مستمرة، أو صدّر النتائج بنفسك |
-| الطرفية وHTTP لا تشتركان في المهام | عملية مستقلة لكل واحد | شغّل `./lockstep --http` لتشغيلهما على مدير واحد |
-| `PATCH` يقلب الحالة بدل ضبطها | العقد يقلب لا يضبط | استدعِه مرة واحدة فقط لتحصل على `done` |
-| `405` على `PUT` | غير مدعوم | استخدم `PATCH` |
-
-## قيود معروفة
-
-- كل شيء يُفقد عند إعادة التشغيل؛ لا استمرارية ولا تصدير.
-- لا مستخدمين ولا جلسات ولا صلاحيات ولا سجل تدقيق.
-- المعرّفات تزايدية داخل العملية ولا تثبت عبر إعادات التشغيل.
-- لا ترقيم صفحات ولا تصفية على `GET /api/tasks`.
-- لا TLS؛ العنوان الافتراضي loopback، ولا تُعرَّض الخدمة بلا وكيل عكسي.
-- التسمية توحي بالتنسيق بين العمليات، لكن الشيفرة لا تفعل ذلك.
-
-## التوثيق الإنجليزي
-
-- [README.md](README.md) — النظرة العامة والعقد الكامل وحدود الأمان.
-- [LICENSE](LICENSE) — رخصة MIT.
+32 اختبار Go بترتيب عشوائي ومع كاشف السباقات، منها إنشاء متزامن وحالة مشتركة بين
+الطرفية والواجهة. ويفحص `documentation_test.go` أن هذا الملف يظل يذكر العقد أعلاه،
+فلا ينفصل التوثيق عن الواجهة بصمت. السجل في
+[docs/verification.md](docs/verification.md).
 
 ## الترخيص
 
-MIT. راجع [LICENSE](LICENSE).
+MIT، انظر [LICENSE](LICENSE).
 
 ---
 
 <p align="center">
   <img src="assets/negative-mark.svg" alt="علامة Negative" width="40" height="40"><br>
-  جزء من محفظة <strong>Negative</strong> · <a href="README.md">English</a>
+  <a href="README.md">English</a>
 </p>
 
 </div>

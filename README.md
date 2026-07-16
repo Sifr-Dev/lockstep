@@ -16,82 +16,153 @@
 
 </div>
 
-> lockstep keeps tasks in one `RWMutex`-guarded manager and
-> exposes that same manager through a terminal console and an HTTP contract.
+A small task list you can use from a terminal or over HTTP. Both use the same
+in-memory list, so tasks you add in one show up in the other when they run in
+the same process. Nothing is saved, and everything is lost on restart.
 
 <p align="center"><a href="README.ar.md">العربية</a> · <strong>English</strong></p>
 
-## What it is
+The name suggests it coordinates across processes. It does not: one manager
+instance inside one process is the whole story.
 
-This is a deliberately small task service: tasks have a positive integer ID,
-a bounded title and a `pending`/`done` status. The interactive CLI and the HTTP
-API both operate on `internal/task.Manager`; when they run in one process they
-share state, and when they do not, they do not. Nothing is persisted.
-
-The module and binary are both named `lockstep`. The name suggests coordination;
-the code does not coordinate across processes.
-
-## Current capabilities
-
-- **Manager operations** — `Add`, `List`, `Get`, `Toggle`, `Complete`, `Delete`,
-  guarded by an `RWMutex`, returning values and copied slices rather than
-  pointers into mutable state (`internal/task/manager.go`; `manager_test.go`).
-- **Interactive CLI** — `add`, `list`, `done`, `delete`, `help`, `quit`; invalid
-  input reports an error without ending the session (`internal/cli/cli.go`;
-  `cli_test.go`).
-- **HTTP API** — the canonical item route is `/api/tasks/{id}`:
-
-  | Method | Path | Success |
-  |---|---|---|
-  | `GET` | `/api/tasks` | 200 |
-  | `POST` | `/api/tasks` | 201 with `Location` |
-  | `GET` | `/api/tasks/{id}` | 200 |
-  | `PATCH` | `/api/tasks/{id}` | 200, toggles status |
-  | `DELETE` | `/api/tasks/{id}` | 204 |
-
-  The old query-string form `PATCH /api/tasks?id=N` is not part of this contract
-  (`api/tasks/index.go`; `index_test.go`).
-- **Stable error envelope** — `invalid_json`, `invalid_title`, `invalid_id`,
-  `task_not_found`, `route_not_found`, `method_not_allowed`,
-  `request_too_large`, `unsupported_media_type`, with the documented status
-  codes (`api/tasks/index.go`; `index_test.go`).
-- **Bounded input** — titles are trimmed and limited to 200 printable Unicode
-  characters; request bodies are limited to 64 KiB; create requests must be
-  `application/json` (`manager.go`, `index.go`).
-- **One manager, two surfaces** — `go run . --http` starts both against the same
-  instance; `serve` starts HTTP only (`main.go`; `main_test.go`).
-- **Shared-state and concurrency tests** — concurrent creates, CLI/API wiring and
-  cross-surface visibility (`main_test.go`, `internal/task/manager_test.go`).
-- **32 Go tests**, run with `-shuffle=on` and again with `-race`.
-- **Trigger guard in CI** — a job resolves the remote default branch and fails if
-  the workflow's `push` trigger stops naming it
-  (`.github/scripts/check-push-branches.py`).
-
-## Quick start
+## Install
 
 ```sh
 git clone https://github.com/Sifr-Dev/lockstep.git
 cd lockstep
-go run .                                   # CLI only
-go run . --http --addr 127.0.0.1:8080      # CLI + HTTP, shared manager
+go build ./...
+go run .
+```
+
+The module and the binary are both named `lockstep`.
+
+## Quick start
+
+```sh
+go run .                                   # terminal only
+go run . --http --addr 127.0.0.1:8080      # terminal and HTTP, same list
 go run . serve --addr 127.0.0.1:8080       # HTTP only
 ```
 
 ```console
 $ printf 'add Write the test\nlist\ndone 1\nlist\nquit\n' | go run .
+SIFR task manager // in-memory session
+Commands:
+  add <title>  create a pending task
+  list          list tasks and status
+  done <id>     mark a task as done
+  delete <id>   remove a task
+  help          show this help
+  quit          leave the CLI
 added task 1
 1	pending	Write the test
 task 1 marked done
 1	done	Write the test
 ```
 
-```sh
-curl -i http://127.0.0.1:8080/api/tasks \
-  -H 'Content-Type: application/json' \
-  -d '{"title":"Write the integration test"}'
+A bad command prints an error and the session continues:
+
+```console
+$ printf 'add\nbogus\nquit\n' | go run .
+error: title must contain between 1 and 200 printable characters
+error: unknown command "bogus"
 ```
 
-## Verification
+## Terminal commands
+
+`add <title>`, `list`, `done <id>`, `delete <id>`, `help`, `quit`.
+
+## HTTP API
+
+The canonical item route is `/api/tasks/{id}`:
+
+| Method | Path | Success |
+|---|---|---|
+| `GET` | `/api/tasks` | 200 |
+| `POST` | `/api/tasks` | 201 with `Location` |
+| `GET` | `/api/tasks/{id}` | 200 |
+| `PATCH` | `/api/tasks/{id}` | 200, toggles pending and done |
+| `DELETE` | `/api/tasks/{id}` | 204 |
+
+The old query-string form `PATCH /api/tasks?id=N` is not part of this contract.
+
+```console
+$ curl -si http://127.0.0.1:8080/api/tasks -H 'Content-Type: application/json' -d '{"title":"Write the integration test"}'
+HTTP/1.1 201 Created
+Cache-Control: no-store
+Content-Type: application/json; charset=utf-8
+Location: /api/tasks/1
+Content-Length: 73
+
+{"task":{"id":1,"title":"Write the integration test","status":"pending"}}
+
+$ curl -s http://127.0.0.1:8080/api/tasks
+{"tasks":[{"id":1,"title":"Write the integration test","status":"pending"}]}
+
+$ curl -si -X PATCH http://127.0.0.1:8080/api/tasks/1 | head -1
+HTTP/1.1 200 OK
+$ curl -s http://127.0.0.1:8080/api/tasks/1
+{"task":{"id":1,"title":"Write the integration test","status":"done"}}
+
+$ curl -si -X DELETE http://127.0.0.1:8080/api/tasks/1 | head -1
+HTTP/1.1 204 No Content
+$ curl -s http://127.0.0.1:8080/api/tasks/1
+{"error":{"code":"task_not_found","message":"task not found"}}
+```
+
+Errors come back as JSON with one of these codes: `invalid_json`,
+`invalid_title`, `invalid_id`, `task_not_found`, `route_not_found`,
+`method_not_allowed`, `request_too_large`, `unsupported_media_type`.
+
+```console
+$ curl -si http://127.0.0.1:8080/api/tasks -d '{"title":"x"}' | head -1
+HTTP/1.1 415 Unsupported Media Type
+$ curl -si -X PUT http://127.0.0.1:8080/api/tasks | head -1
+HTTP/1.1 405 Method Not Allowed
+$ curl -s -X POST http://127.0.0.1:8080/api/tasks -H 'Content-Type: application/json' -d '{bad'
+{"error":{"code":"invalid_json","message":"request body must be a JSON object with a title field"}}
+$ curl -s http://127.0.0.1:8080/nope
+{"error":{"code":"route_not_found","message":"route not found"}}
+```
+
+Rules: a title is trimmed and at most 200 printable characters. A request body
+is at most 64 KiB. A create request must use `application/json`.
+
+## State and security boundaries
+
+- **In-memory only.** State is process-local and resets when the process
+  restarts.
+- **Sharing is process-scoped.** The CLI and the API share state only when they
+  use the same manager instance, which `--http` provides. Separate processes do
+  not share memory.
+- **No authentication or authorization.** Use it on a local or trusted
+  single-user machine, not as a public service.
+- **Same-origin by default.** No wildcard or permissive CORS headers are sent,
+  and preflight requests are not granted.
+- **No durable history.** No database, file store, write-ahead log or recovery
+  path.
+
+## Limits
+
+- Nothing is saved or exported.
+- No users, permissions or history.
+- `PATCH` toggles the status, it does not set it. The terminal `done` is
+  idempotent, the API toggle is not.
+- IDs count up from 1 on each start.
+- No paging or filtering on the list.
+- No TLS. It listens on loopback by default, so put a reverse proxy in front
+  before exposing it.
+
+## What it does not do
+
+- No persistent store and no migration path.
+- No login and no per-user lists.
+- No `PUT` to set a status, and no filtering or paging on the list route.
+- No `--json` output for the terminal.
+- No container image and no systemd unit.
+- No cross-process coordination, despite the name.
+
+## Testing
 
 ```sh
 gofmt -l .
@@ -102,86 +173,27 @@ go build ./...
 python3 .github/scripts/check-push-branches.py origin
 ```
 
-Observed on this machine (2025-06-23; Go 1.27.4, AMD Ryzen 7 7435HS, Linux
-7.3.4):
-
-```text
-ok  github.com/Sifr-Dev/lockstep                0.027s
-ok  github.com/Sifr-Dev/lockstep/api/tasks      0.006s
-ok  github.com/Sifr-Dev/lockstep/internal/cli   0.004s
-ok  github.com/Sifr-Dev/lockstep/internal/task  0.003s
-same four packages pass again under -race
+```console
+$ go test -shuffle=on -count=1 ./...
+ok  	github.com/Sifr-Dev/lockstep	0.025s
+ok  	github.com/Sifr-Dev/lockstep/api/tasks	0.005s
+ok  	github.com/Sifr-Dev/lockstep/internal/cli	0.004s
+ok  	github.com/Sifr-Dev/lockstep/internal/task	0.002s
 ```
 
-Live HTTP check on this machine:
-
-```text
-POST   /api/tasks        -> 201, Location: /api/tasks/1
-GET    /api/tasks        -> {"tasks":[{"id":1,...,"status":"pending"}]}
-PATCH  /api/tasks/1      -> 200, status becomes "done"
-DELETE /api/tasks/1      -> 204
-GET    /api/tasks/1      -> 404 task_not_found
-```
-
-`documentation_test.go` asserts that the README keeps stating the contract
-markers above, so the documentation cannot drift from the API silently.
-
-## Architecture
-
-```text
-main.go                    CLI and optional HTTP runtime
-internal/cli/              command parsing and terminal output
-internal/task/             RWMutex-guarded manager and domain model
-api/tasks/index.go         injectable HTTP handler and JSON contract
-.github/scripts/           push-trigger branch check
-documentation_test.go      README contract assertions
-```
-
-## State and security boundaries
-
-- **In-memory only.** State is process-local and resets when the process
-  restarts.
-- **Sharing is process-scoped.** CLI and HTTP share state only when they use the
-  same manager instance; `--http` provides that topology. Separate processes or
-  serverless instances do not share memory.
-- **No durable history.** No database, file store, write-ahead log or recovery
-  path.
-- **No authentication or authorization.** Intended for a local or trusted
-  single-user environment, not a multi-user public service.
-- **Same-origin by default.** No wildcard or permissive CORS headers are emitted
-  and preflight requests are not granted.
-- **Deployment is not claimed.** The exported `Handler` can be adapted, but no
-  hosted route mapping has been verified for this repository.
-
-## Limitations
-
-- Everything is lost on restart; there is no persistence or export.
-- No users, sessions, permissions, or audit trail.
-- `PATCH` toggles rather than sets a requested status; the CLI `done` is
-  idempotent while the API toggle is not.
-- IDs are assigned incrementally per process and are not stable across restarts.
-- Titles are capped at 200 printable Unicode characters and bodies at 64 KiB;
-  there is no pagination or filtering on `GET /api/tasks`.
-- No TLS; the default bind address is loopback and the service should not be
-  exposed without a reverse proxy.
-- No benchmark is claimed: the workload is an in-memory slice behind a mutex.
-
-## Roadmap (NOT IMPLEMENTED)
-
-- Optional persistent store with an explicit migration path.
-- Authentication and per-user task lists.
-- `PUT` to set a status, and filtering/pagination on the list route.
-- A `--json` CLI output mode.
-- A container image and a systemd unit.
-- Cross-process coordination (the name suggests it; the code does not do it).
+32 Go tests, run shuffled and again with the race detector, including concurrent
+creates and state shared between the terminal and the API. `documentation_test.go`
+also checks that this README keeps stating the contract above, so the
+documentation cannot drift from the API silently. The record is in
+[docs/verification.md](docs/verification.md).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 ---
 
 <p align="center">
   <img src="assets/negative-mark.svg" alt="Negative mark" width="40" height="40"><br>
-  Part of the <strong>Negative</strong> portfolio · <a href="README.ar.md">العربية</a>
+  <a href="README.ar.md">العربية</a>
 </p>

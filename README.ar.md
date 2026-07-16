@@ -41,9 +41,9 @@ go build -o lockstep .
 ثم:
 
 ```sh
-./lockstep                                  # الطرفية فقط
-./lockstep --http --addr 127.0.0.1:8080     # الطرفية + HTTP بحالة مشتركة
-./lockstep serve --addr 127.0.0.1:8080      # HTTP فقط
+./lockstep                                  # CLI only
+./lockstep --http --addr 127.0.0.1:8080     # CLI + HTTP, shared manager
+./lockstep serve --addr 127.0.0.1:8080      # HTTP only
 ```
 
 ويمكن تشغيلها مباشرة عبر `go run .` بنفس الوسائط.

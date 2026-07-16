@@ -19,6 +19,8 @@
 > lockstep keeps tasks in one `RWMutex`-guarded manager and
 > exposes that same manager through a terminal console and an HTTP contract.
 
+<p align="center"><a href="README.ar.md">العربية</a> · <strong>English</strong></p>
+
 ## What it is
 
 This is a deliberately small task service: tasks have a positive integer ID,
@@ -176,3 +178,10 @@ documentation_test.go      README contract assertions
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+---
+
+<p align="center">
+  <img src="assets/negative-mark.svg" alt="Negative mark" width="40" height="40"><br>
+  Part of the <strong>Negative</strong> portfolio · <a href="README.ar.md">العربية</a>
+</p>

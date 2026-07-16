@@ -1,6 +1,6 @@
 {
-  "name": "Cadence",
-  "displayName": "Cadence",
+  "name": "lockstep",
+  "displayName": "lockstep",
   "repo": "lockstep",
   "description": "Concurrency-safe in-memory task manager with an interactive CLI and JSON HTTP API",
   "summary": "One task.Manager behind both a terminal console and an HTTP contract, with bounded titles, a 64 KiB body limit and stable error envelopes.",

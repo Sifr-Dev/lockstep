@@ -1,0 +1,9 @@
+{
+  "name": "lockstep",
+  "description": "Task manager CLI with lockstep coordination",
+  "stack": [
+    "go"
+  ],
+  "status": "active",
+  "primary_language": "Go"
+}

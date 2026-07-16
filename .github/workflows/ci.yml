@@ -2,13 +2,26 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
 jobs:
+  trigger:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      # The push trigger must name branches that exist here, or CI silently
+      # stops running. Compare it against the remote's real default branch.
+      # git ls-remote reads the remote directly, so no local fetch is needed.
+      - name: Verify push trigger names real branches
+        run: python3 .github/scripts/check-push-branches.py origin
+
   go:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

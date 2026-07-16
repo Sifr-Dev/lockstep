@@ -16,19 +16,18 @@
 
 </div>
 
-> lockstep (formerly `lockstep`) keeps tasks in one `RWMutex`-guarded manager and
+> lockstep keeps tasks in one `RWMutex`-guarded manager and
 > exposes that same manager through a terminal console and an HTTP contract.
 
 ## What it is
 
-lockstep is a deliberately small task service: tasks have a positive integer ID,
+This is a deliberately small task service: tasks have a positive integer ID,
 a bounded title and a `pending`/`done` status. The interactive CLI and the HTTP
 API both operate on `internal/task.Manager`; when they run in one process they
 share state, and when they do not, they do not. Nothing is persisted.
 
-The module and binary keep their original name, `lockstep`; the product name is
-lockstep and the repository is still `Sifr-Dev/lockstep`. The name is a cadence,
-not a distributed lock: there is no cross-process coordination here.
+The module and binary are both named `lockstep`. The name suggests coordination;
+the code does not coordinate across processes.
 
 ## Current capabilities
 
@@ -173,7 +172,6 @@ documentation_test.go      README contract assertions
 - A `--json` CLI output mode.
 - A container image and a systemd unit.
 - Cross-process coordination (the name suggests it; the code does not do it).
-- Binary rename to `cadence` while keeping the `lockstep` module path.
 
 ## License
 

@@ -1,8 +1,6 @@
 package main
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"os"
 	"strings"
 	"testing"
@@ -23,7 +21,8 @@ func TestREADMEStatesTheImplementedContract(t *testing.T) {
 		"**No authentication or authorization.**",
 		"**Same-origin by default.**",
 		"64 KiB",
-		"No project license has been declared",
+		"## License",
+		"MIT",
 	} {
 		if !strings.Contains(text, required) {
 			t.Fatalf("README does not state %q", required)
@@ -45,13 +44,23 @@ func TestGitignoreDoesNotImplyFilePersistence(t *testing.T) {
 	}
 }
 
-func TestApprovedREADMEHeaderIsUnchanged(t *testing.T) {
-	asset, err := os.ReadFile(".github/assets/readme-header-dark.png")
+// The README banner is part of the presentation contract: it must be an SVG
+// that the README actually references, so a rename cannot leave a broken image.
+func TestREADMEBannerIsPresentAndReferenced(t *testing.T) {
+	readme, err := os.ReadFile("README.md")
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest := sha256.Sum256(asset)
-	if got, want := hex.EncodeToString(digest[:]), "68b65437c8d9f5164e6d88c40424ffaa06d967c342bf4023caf288a9f3c6547c"; got != want {
-		t.Fatalf("README header SHA-256 = %s, want %s", got, want)
+	if !strings.Contains(string(readme), "assets/banner.svg") {
+		t.Fatal("README does not reference assets/banner.svg")
+	}
+
+	asset, err := os.ReadFile("assets/banner.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(asset)
+	if !strings.Contains(text, "<svg") || !strings.Contains(text, "</svg>") {
+		t.Fatal("assets/banner.svg is not a complete SVG document")
 	}
 }

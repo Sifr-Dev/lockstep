@@ -4,6 +4,14 @@
 
 # lockstep
 
+```text
+█      ███   ████ █   █  ████ █████ █████ ████
+█     █   █ █     █  █  █       █   █     █   █
+█     █   █ █     ███    ███    █   ████  ████
+█     █   █ █     █  █      █   █   █     █
+█████  ███   ████ █   █ ████    █   █████ █
+```
+
 **A concurrency-safe, in-memory task manager with an interactive CLI and a JSON HTTP API.**
 
 <p>
@@ -36,7 +44,7 @@ go run .
 
 The module and the binary are both named `lockstep`.
 
-## Quick start
+## Run it
 
 ```sh
 go run .                                   # terminal only

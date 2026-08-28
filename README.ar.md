@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="lockstep — مدير مهام وواجهة HTTP" width="100%">
+<img src="assets/banner.svg" alt="lockstep: مدير مهام وواجهة HTTP" width="100%">
 
 # lockstep
 

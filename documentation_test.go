@@ -63,17 +63,29 @@ func TestGitignoreDoesNotImplyFilePersistence(t *testing.T) {
 	}
 }
 
-// The README banner is part of the presentation contract: it must be an SVG
-// that the README actually references, so a rename cannot leave a broken image.
-func TestREADMEBannerIsPresentAndReferenced(t *testing.T) {
-	readme := readFile(t, "README.md")
-	if !strings.Contains(readme, "assets/banner.svg") {
-		t.Fatal("README does not reference assets/banner.svg")
+// The README header is part of the presentation contract: every brand asset the
+// READMEs reference must exist, so a rename cannot leave a broken image.
+func TestREADMEBrandAssetsArePresentAndReferenced(t *testing.T) {
+	assets := []string{
+		"assets/brand/product.svg",
+		"assets/brand/lockup-horizontal-dark.svg",
+		"assets/brand/lockup-horizontal-light.svg",
 	}
 
-	asset := readFile(t, "assets/banner.svg")
-	if !strings.Contains(asset, "<svg") || !strings.Contains(asset, "</svg>") {
-		t.Fatal("assets/banner.svg is not a complete SVG document")
+	for _, readme := range []string{"README.md", "README.ar.md"} {
+		text := readFile(t, readme)
+		for _, asset := range assets {
+			if !strings.Contains(text, asset) {
+				t.Fatalf("%s does not reference %s", readme, asset)
+			}
+		}
+	}
+
+	for _, asset := range assets {
+		svg := readFile(t, asset)
+		if !strings.Contains(svg, "<svg") || !strings.Contains(svg, "</svg>") {
+			t.Fatalf("%s is not a complete SVG document", asset)
+		}
 	}
 }
 

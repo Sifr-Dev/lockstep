@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="lockstep: task manager and HTTP API" width="100%">
+<p align="center"><img src="assets/brand/product.svg" alt="lockstep" width="64" height="64"></p>
 
 # lockstep
 
@@ -324,13 +324,8 @@ manager between the terminal and the API. `documentation_test.go` keeps this
 README and `README.ar.md` tied to the route table and the error shape, so the
 documentation cannot drift from the API silently.
 
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/lockstep/">lockstep</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
+
 ## License
 
 MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Mohamed Salahy.
-
----
-
-<p align="center">
-  <img src="assets/mark.svg" alt="Sifr mark" width="40" height="40"><br>
-  <a href="README.ar.md">العربية</a>
-</p>

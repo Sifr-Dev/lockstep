@@ -1,5 +1,7 @@
 # Limits
 
+**English** | [العربية](ar/limits.md)
+
 These are properties of the design, not missing configuration. Each one is
 covered by the architecture or by a test.
 

@@ -293,6 +293,8 @@ The full list of operational limits is in [docs/limits.md](docs/limits.md).
 - [docs/verification.md](docs/verification.md): the gates, test counts and the
   race detector result.
 - [docs/limits.md](docs/limits.md): what the design does not cover.
+- [docs/ar/architecture.md](docs/ar/architecture.md): the same three documents
+  in Arabic.
 
 ## Testing
 

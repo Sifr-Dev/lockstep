@@ -1,5 +1,7 @@
 # Verification
 
+**English** | [العربية](ar/verification.md)
+
 ## Environment
 
 The gates below ran with `go1.27.4` on `linux/amd64`. The module declares

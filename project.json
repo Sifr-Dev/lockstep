@@ -1,9 +1,13 @@
 {
-  "name": "lockstep",
-  "description": "Task manager CLI with lockstep coordination",
+  "name": "Cadence",
+  "displayName": "Cadence",
+  "repo": "lockstep",
+  "description": "Concurrency-safe in-memory task manager with an interactive CLI and JSON HTTP API",
+  "summary": "One task.Manager behind both a terminal console and an HTTP contract, with bounded titles, a 64 KiB body limit and stable error envelopes.",
   "stack": [
     "go"
   ],
   "status": "active",
-  "primary_language": "Go"
+  "primary_language": "Go",
+  "license": "MIT"
 }

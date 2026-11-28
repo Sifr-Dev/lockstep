@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="Cadence — task manager and HTTP API" width="100%">
+<img src="assets/banner.svg" alt="lockstep — task manager and HTTP API" width="100%">
 
-# Cadence
+# lockstep
 
 **A concurrency-safe, in-memory task manager with an interactive CLI and a JSON HTTP API.**
 
@@ -16,18 +16,18 @@
 
 </div>
 
-> Cadence (formerly `lockstep`) keeps tasks in one `RWMutex`-guarded manager and
+> lockstep (formerly `lockstep`) keeps tasks in one `RWMutex`-guarded manager and
 > exposes that same manager through a terminal console and an HTTP contract.
 
 ## What it is
 
-Cadence is a deliberately small task service: tasks have a positive integer ID,
+lockstep is a deliberately small task service: tasks have a positive integer ID,
 a bounded title and a `pending`/`done` status. The interactive CLI and the HTTP
 API both operate on `internal/task.Manager`; when they run in one process they
 share state, and when they do not, they do not. Nothing is persisted.
 
 The module and binary keep their original name, `lockstep`; the product name is
-Cadence and the repository is still `Sifr-Dev/lockstep`. The name is a cadence,
+lockstep and the repository is still `Sifr-Dev/lockstep`. The name is a cadence,
 not a distributed lock: there is no cross-process coordination here.
 
 ## Current capabilities

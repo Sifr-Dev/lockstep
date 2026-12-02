@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="lockstep: مدير مهام وواجهة HTTP" width="100%">
+<p align="center"><img src="assets/brand/product.svg" alt="lockstep" width="64" height="64"></p>
 
 # lockstep
 
@@ -311,15 +311,10 @@ ok  	github.com/Sifr-Dev/lockstep/internal/task	1.014s
 `README.md` مرتبطين بجدول المسارات وشكل الخطأ، فلا ينفصل التوثيق عن الواجهة
 بصمت.
 
+<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="assets/brand/lockup-horizontal-light.svg"><img src="assets/brand/lockup-horizontal-dark.svg" alt="Sifr" width="240"></picture><br><sub><a href="https://sifr.is-a.dev/p/lockstep/">lockstep</a> · part of <a href="https://sifr.is-a.dev">Sifr</a></sub></p>
+
 ## الترخيص
 
 MIT، انظر [LICENSE](LICENSE). حقوق النشر (c) 2026 Mohamed Salahy.
-
----
-
-<p align="center">
-  <img src="assets/mark.svg" alt="علامة Sifr" width="40" height="40"><br>
-  <a href="README.md">English</a>
-</p>
 
 </div>

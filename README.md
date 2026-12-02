@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/banner.svg" alt="lockstep — task manager and HTTP API" width="100%">
+<img src="assets/banner.svg" alt="lockstep: task manager and HTTP API" width="100%">
 
 # lockstep
 

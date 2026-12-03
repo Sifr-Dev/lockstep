@@ -280,6 +280,8 @@ $ curl -s http://127.0.0.1:38417/api/tasks/nope
 - [docs/verification.md](docs/verification.md): البوابات وعدد الاختبارات ونتيجة
   كاشف السباقات.
 - [docs/limits.md](docs/limits.md): ما لا يغطيه التصميم.
+- [docs/ar/architecture.md](docs/ar/architecture.md): الوثائق الثلاث نفسها
+  بالعربية.
 
 ## الاختبار
 

@@ -1,5 +1,7 @@
 # Architecture
 
+**English** | [العربية](ar/architecture.md)
+
 lockstep is one process with two interfaces over a single state object. The
 binary has no external dependencies, no database and no background workers.
 

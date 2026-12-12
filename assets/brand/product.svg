@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="#020307"/><path d="M64 0H0V64H64V0Z" fill="#E8EDE9"/><g transform="translate(32 32) scale(1.4875) translate(-32 -32)">
-<g clip-path="url(#clip0_6_5814)">
-
-
-<path d="M10.6667 10.6667H29.3334V26.6667H25.0667V16H16V37.3334H29.3334V53.3334H10.6667V10.6667Z" fill="#020307"/>
-<path d="M40 26.6667H53.3333V53.3334H34.6666V37.3334H40V26.6667Z" fill="#E8EDE9"/>
-</g>
-<defs>
-<clipPath id="clip0_6_5814">
-<rect width="64" height="64" fill="white"/>
-</clipPath>
-</defs>
-</g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512" role="img" aria-label="lockstep emblem"><rect x="2" y="2" width="96" height="96" rx="2" fill="#FFFFFF" stroke="#11131A" stroke-width="4"/><rect x="18" y="22" width="34" height="24" fill="#0D0F17"/><rect x="48" y="54" width="34" height="24" fill="#008484"/><line x1="35" y1="46" x2="65" y2="54" stroke="#DC3522" stroke-width="7" stroke-linecap="square"/></svg>

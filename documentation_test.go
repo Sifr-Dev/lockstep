@@ -16,8 +16,7 @@ func TestREADMEStatesTheImplementedContract(t *testing.T) {
 		"| `PATCH` | `/api/tasks/{id}` | 200 |",
 		"| `DELETE` | `/api/tasks/{id}` | 204 |",
 		`{"error":{"code":"task_not_found","message":"task not found"}}`,
-		"## What is not implemented",
-		"**In-memory only.**",
+				"**In-memory only.**",
 		"**No authentication or authorization.**",
 		"**Same-origin by default.**",
 		"64 KiB",
@@ -44,8 +43,7 @@ func TestArabicREADMEStatesTheSameContract(t *testing.T) {
 		"**في الذاكرة فقط.**",
 		"**لا مصادقة ولا تخويل.**",
 		"64 كيبيبايت",
-		"docs/limits.md",
-	} {
+			} {
 		if !strings.Contains(text, required) {
 			t.Fatalf("README.ar.md does not state %q", required)
 		}

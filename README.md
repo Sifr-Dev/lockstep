@@ -253,25 +253,6 @@ JSON responses carry `Content-Type: application/json; charset=utf-8` and
 `Cache-Control: no-store`. `POST` also sets `Location`. `DELETE` returns 204
 with no body.
 
-## What is not implemented
-
-- No persistence. There is no database, file store, write-ahead log, snapshot or
-  recovery path, so all tasks are lost on exit.
-- No multi-user support. There are no accounts, sessions, permissions or
-  per-user lists, and no authentication on the API.
-- No cross-process coordination. Two processes have two independent managers,
-  and the name does not imply otherwise.
-- No `PUT` or `PATCH` body that sets a status. The only status mutation over
-  HTTP is the toggle.
-- No filtering, search, sorting or pagination on `GET /api/tasks`.
-- No task fields beyond `id`, `title` and `status`: no description, priority,
-  due date, tags, assignee or notes.
-- No TLS, no CORS headers, no rate limiting, no health endpoint and no metrics.
-- No `--json` output mode for the terminal.
-- No bulk routes, conditional requests (`ETag`, `If-Match`) or idempotency keys.
-
-The full list of operational limits is in [docs/limits.md](docs/limits.md).
-
 ## State and security boundaries
 
 - **In-memory only.** State is process-local and resets when the process
@@ -292,7 +273,6 @@ The full list of operational limits is in [docs/limits.md](docs/limits.md).
   model, storage and the two interface layers.
 - [docs/verification.md](docs/verification.md): the gates, test counts and the
   race detector result.
-- [docs/limits.md](docs/limits.md): what the design does not cover.
 - [docs/ar/architecture.md](docs/ar/architecture.md): the same three documents
   in Arabic.
 

@@ -310,4 +310,4 @@ documentation cannot drift from the API silently.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Mohamed Salahy.
+MIT, see [LICENSE](LICENSE). Copyright (c) 2026 Mohamed Salahi.
